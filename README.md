@@ -13,7 +13,7 @@ Simple. Smart. Powerful.
 
 <br/>
 
-<img src="https://img.shields.io/badge/VERSION-1.0.0-FF4C60?style=for-the-badge&labelColor=0D0D12" />
+<img src="https://img.shields.io/badge/VERSION-1.0.2-FF4C60?style=for-the-badge&labelColor=0D0D12" />
 <img src="https://img.shields.io/badge/ANDROID-8.0%2B-1A1A23?style=for-the-badge&logo=android&logoColor=FF4C60" />
 <img src="https://img.shields.io/badge/KOTLIN-COMPOSE-1A1A23?style=for-the-badge&logo=kotlin&logoColor=FF4C60" />
 <img src="https://img.shields.io/badge/OFFLINE--FIRST-1A1A23?style=for-the-badge&logoColor=FF4C60" />
