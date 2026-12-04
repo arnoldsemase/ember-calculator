@@ -44,12 +44,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,8 +64,6 @@ import dev.arnoldsemase.calculator.ui.settings.SettingsViewModel
 import dev.arnoldsemase.calculator.ui.theme.Arnold
 import dev.arnoldsemase.calculator.ui.theme.ArnoldFonts
 import kotlinx.coroutines.launch
-
-private val GREEN = androidx.compose.ui.graphics.Color(0xFF5BD68A)
 
 @Composable
 fun CurrencyScreen(viewModel: CurrencyViewModel, settingsViewModel: SettingsViewModel, onBack: () -> Unit) {
@@ -165,12 +163,6 @@ fun CurrencyScreen(viewModel: CurrencyViewModel, settingsViewModel: SettingsView
                         say("Copied ${ui.active} amount")
                     },
                 )
-                Text(
-                    text = "Exchange rates by open.er-api.com. Long-press a currency to remove it.",
-                    color = c.textSecondary,
-                    fontSize = 11.sp,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-                )
                 Spacer(Modifier.height(8.dp))
             }
         }
@@ -213,28 +205,36 @@ private fun StatusLine(ui: CurrencyUiState) {
     val c = Arnold.colors
     val shape = RoundedCornerShape(14.dp)
     val table = ui.table
-    val (dot, text) = when {
-        ui.refreshing -> c.textSecondary to "Updating rates…"
+    val uriHandler = LocalUriHandler.current
+    val text = when {
+        ui.refreshing -> "Updating rates…"
         table != null && ui.failed ->
-            c.accent to "Couldn't update · using rates from ${CurrencyConverter.ago(System.currentTimeMillis(), table.fetchedAtMillis)}"
+            "Couldn't update · using rates from ${CurrencyConverter.ago(System.currentTimeMillis(), table.fetchedAtMillis)}"
         table != null ->
-            GREEN to "Rates updated ${CurrencyConverter.ago(System.currentTimeMillis(), table.fetchedAtMillis)} · works offline"
-        ui.failed -> c.accent to "No rates yet. Connect to the internet to download them."
-        else -> c.textSecondary to "Loading rates…"
+            "Rates updated ${CurrencyConverter.ago(System.currentTimeMillis(), table.fetchedAtMillis)} · works offline"
+        ui.failed -> "No rates yet. Connect to the internet to download them."
+        else -> "Loading rates…"
     }
-    Row(
+    Column(
         Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(c.surface)
             .border(1.dp, c.outline.copy(alpha = 0.6f), shape)
-            .padding(horizontal = 14.dp, vertical = 10.dp)
-            .semantics { contentDescription = text },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
         Text(text, color = c.textSecondary, fontSize = 12.sp)
+        // The no-key rates endpoint requires a linked credit wherever its rates are shown.
+        Text(
+            text = "Rates By Exchange Rate API",
+            color = c.textSecondary,
+            fontSize = 11.sp,
+            textDecoration = TextDecoration.Underline,
+            modifier = Modifier.clickable(role = Role.Button) {
+                uriHandler.openUri("https://www.exchangerate-api.com")
+            },
+        )
     }
 }
 
