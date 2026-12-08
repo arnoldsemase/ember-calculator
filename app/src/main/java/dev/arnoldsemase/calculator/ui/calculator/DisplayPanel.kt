@@ -9,6 +9,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.horizontalScroll
@@ -45,11 +47,11 @@ import androidx.compose.foundation.layout.padding
 
 /** Small pill showing the value held in memory. */
 @Composable
-private fun MemoryChip(value: String) {
+private fun MemoryChip(value: String, modifier: Modifier = Modifier) {
     val c = Arnold.colors
     val shape = RoundedCornerShape(50)
     Row(
-        Modifier
+        modifier
             .clip(shape)
             .background(c.surface)
             .border(1.dp, c.outline.copy(alpha = 0.7f), shape)
@@ -66,6 +68,7 @@ private fun MemoryChip(value: String) {
             fontWeight = FontWeight.Medium,
             style = TextStyle(fontFeatureSettings = "tnum"),
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -90,7 +93,6 @@ private fun TrailingText(text: String, style: TextStyle, modifier: Modifier = Mo
 fun DisplayPanel(
     display: DisplayState,
     onCopy: () -> Unit,
-    onToggleScientific: () -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
@@ -100,8 +102,8 @@ fun DisplayPanel(
     val target = when {
         display.isError -> 26f
         compact -> when { length <= 9 -> 44f; length <= 13 -> 36f; else -> 28f }
-        length <= 7 -> 68f
-        length <= 9 -> 58f
+        length <= 7 -> 58f
+        length <= 9 -> 52f
         length <= 11 -> 48f
         length <= 14 -> 40f
         length <= 17 -> 33f
@@ -116,19 +118,16 @@ fun DisplayPanel(
         }
     }
 
-    Column(modifier, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.Bottom) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-            SegmentedChoice(
-                options = listOf(false to "Standard", true to "Scientific"),
-                selected = display.scientific,
-                onSelect = { if (it != display.scientific) onToggleScientific() },
-                compact = true,
-            )
-            if (display.memory != null) {
-                Spacer(Modifier.weight(1f))
-                MemoryChip(display.memory)
-            }
-        }
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(c.surfaceHigh, c.surface)))
+            .border(1.dp, c.outline, shape)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.Bottom,
+    ) {
         Spacer(Modifier.weight(1f))
         TrailingText(
             text = display.secondary,
@@ -159,12 +158,30 @@ fun DisplayPanel(
                 style = TextStyle(
                     color = if (display.isError) c.accentText else c.text,
                     fontFamily = ArnoldFonts.Display,
-                    fontWeight = if (display.isError) FontWeight.Medium else FontWeight.Light,
+                    fontWeight = FontWeight.Medium,
                     fontSize = size.sp,
                     letterSpacing = (-0.5).sp,
                     fontFeatureSettings = "tnum",
                 ),
             )
+        }
+    }
+}
+
+/** Mode control remains reachable without taking space from the calculation display. */
+@Composable
+fun CalculatorModeBar(display: DisplayState, onToggleScientific: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        SegmentedChoice(
+            options = listOf(false to "Standard", true to "Scientific"),
+            selected = display.scientific,
+            onSelect = { if (it != display.scientific) onToggleScientific() },
+            compact = true,
+        )
+        Spacer(Modifier.weight(1f))
+        if (display.memory != null) {
+            Spacer(Modifier.size(4.dp))
+            MemoryChip(display.memory, Modifier.weight(2f, fill = false))
         }
     }
 }

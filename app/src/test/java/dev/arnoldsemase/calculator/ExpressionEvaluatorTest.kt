@@ -18,6 +18,11 @@ class ExpressionEvaluatorTest {
             is EvalResult.Failure -> "ERR:${r.error}"
         }
 
+    @Test fun referenceDesignExpression() {
+        assertEquals("7", calc("2×(3^2+5)÷4"))
+        assertEquals("15", calc("3×(4+1)"))
+    }
+
     @Test fun precedence() {
         assertEquals("14", calc("2+3×4"))
         assertEquals("20", calc("(2+3)×4"))

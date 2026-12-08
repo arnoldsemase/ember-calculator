@@ -203,8 +203,8 @@ fun ArnoldCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
         modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(c.surface)
-            .border(1.dp, c.outline.copy(alpha = 0.6f), shape)
+            .background(Brush.verticalGradient(listOf(c.surfaceHigh, c.surface)))
+            .border(1.dp, c.outline, shape)
             .padding(16.dp),
         content = content,
     )

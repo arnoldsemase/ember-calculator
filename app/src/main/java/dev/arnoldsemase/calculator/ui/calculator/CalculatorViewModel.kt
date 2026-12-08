@@ -27,6 +27,8 @@ interface CalculatorInput {
     fun operation(op: Char)
     fun function(name: String)
     fun constant(symbol: String)
+    fun openParenthesis()
+    fun closeParenthesis()
     fun parenthesis()
     fun percent()
     fun factorial()
@@ -49,7 +51,7 @@ data class CalcState(
     val committed: String? = null,
     val error: CalcError? = null,
     val errorTick: Int = 0,
-    val scientific: Boolean = false,
+    val scientific: Boolean = true,
     val angle: AngleMode = AngleMode.DEG,
     /** Value held in memory (MS / M+ / M−), or null when memory is empty. */
     val memory: Double? = null,
@@ -61,7 +63,7 @@ data class DisplayState(
     val isError: Boolean = false,
     val errorTick: Int = 0,
     val copyValue: String? = null,
-    val scientific: Boolean = false,
+    val scientific: Boolean = true,
     val angle: AngleMode = AngleMode.DEG,
     val decimalMark: Char = '.',
     /** Formatted memory value for the display chip, or null when memory is empty. */
@@ -148,6 +150,20 @@ class CalculatorViewModel(
     override fun function(name: String) = edit(continueFromResult = false) { cur -> "$cur$name(" }
 
     override fun constant(symbol: String) = edit(continueFromResult = false) { cur -> cur + symbol }
+
+    override fun openParenthesis() = edit(continueFromResult = true) { cur ->
+        if (endsWithOperand(cur)) "$cur×(" else "$cur("
+    }
+
+    override fun closeParenthesis() {
+        state.update { s ->
+            val cur = s.expression
+            val open = cur.count { it == '(' } - cur.count { it == ')' }
+            if (s.result == null && open > 0 && endsWithOperand(cur)) {
+                s.copy(expression = "$cur)", committed = null, error = null)
+            } else s
+        }
+    }
 
     override fun parenthesis() = edit(continueFromResult = false) { cur ->
         val open = cur.count { it == '(' } - cur.count { it == ')' }

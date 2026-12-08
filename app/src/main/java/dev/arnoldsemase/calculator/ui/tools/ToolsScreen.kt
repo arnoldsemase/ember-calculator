@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -111,11 +112,21 @@ fun ToolsScreen(onBack: () -> Unit, onOpenTool: (String) -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                        .background(Brush.linearGradient(listOf(c.accentTint(0.24f), c.surface)))
+                        .border(1.dp, c.outline, RoundedCornerShape(22.dp)).padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Text("Smart tools", color = c.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text("Convert, solve and explore with Ember.", color = c.textSecondary, fontSize = 14.sp)
+                }
                 SECTIONS.forEach { section ->
                     SectionLabel(section.title)
                     section.items.chunked(2).forEach { pair ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             pair.forEach { tool -> ToolTile(tool, Modifier.weight(1f), onClick = { open(tool) }) }
+                            if (pair.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                         }
                     }
                 }
@@ -145,8 +156,8 @@ private fun ToolTile(tool: ToolItem, modifier: Modifier, onClick: () -> Unit) {
         modifier
             .defaultMinSize(minHeight = 112.dp)
             .clip(shape)
-            .background(c.surface)
-            .border(1.dp, c.outline.copy(alpha = 0.6f), shape)
+            .background(Brush.verticalGradient(listOf(c.surfaceHigh, c.surface)))
+            .border(1.dp, c.outline, shape)
             .clickable(
                 role = Role.Button,
                 onClickLabel = if (tool.available) "Open ${tool.title}" else "${tool.title}, coming soon",
@@ -160,12 +171,12 @@ private fun ToolTile(tool: ToolItem, modifier: Modifier, onClick: () -> Unit) {
                 Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(c.accentTint(0.2f)),
+                    .background(Brush.verticalGradient(listOf(c.accentSecondary, c.accent))),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = tool.glyph,
-                    color = c.accentText,
+                    color = c.onAccent,
                     fontFamily = ArnoldFonts.Display,
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp,

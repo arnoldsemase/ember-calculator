@@ -47,7 +47,7 @@ import dev.arnoldsemase.calculator.ui.components.Haptics
 import dev.arnoldsemase.calculator.ui.theme.Arnold
 import dev.arnoldsemase.calculator.ui.theme.ArnoldFonts
 
-enum class KeyStyle { Number, Operator, Utility, Equals, Science, ScienceActive }
+enum class KeyStyle { Number, Operator, Utility, Clear, Equals, Science, ScienceActive, Memory }
 
 /** Scales key glyphs down in landscape, where keys are shorter. */
 val LocalKeyScale = compositionLocalOf { 1f }
@@ -71,31 +71,27 @@ fun CalcKey(
     )
     val overlay by animateFloatAsState(if (pressed) 0.12f else 0f, label = "keyOverlay")
 
-    val isScience = style == KeyStyle.Science || style == KeyStyle.ScienceActive
-    val shape = RoundedCornerShape(if (isScience) 16.dp else 22.dp)
-
+    val shape = RoundedCornerShape(when (style) {
+        KeyStyle.Memory -> 50
+        else -> 24
+    })
+    val accentKey = style == KeyStyle.Operator || style == KeyStyle.Equals
     val brush: Brush = when (style) {
-        KeyStyle.Number -> Brush.verticalGradient(listOf(lerp(c.surface, Color.White, if (c.isDark) 0.05f else 0f), c.surface))
-        KeyStyle.Operator -> Brush.verticalGradient(listOf(c.accentTint(0.17f), c.accentTint(0.13f)))
-        KeyStyle.Utility -> Brush.verticalGradient(listOf(c.surfaceHigh, c.surfaceHigh))
-        KeyStyle.Equals -> Brush.linearGradient(listOf(c.accentSecondary, c.accent))
-        KeyStyle.Science -> Brush.verticalGradient(listOf(c.surface, c.surface))
-        KeyStyle.ScienceActive -> Brush.verticalGradient(listOf(c.accentTint(0.2f), c.accentTint(0.2f)))
+        KeyStyle.Number, KeyStyle.Utility, KeyStyle.Clear -> Brush.verticalGradient(
+            listOf(c.surfaceHigh, c.surface)
+        )
+        KeyStyle.Operator, KeyStyle.Equals -> Brush.verticalGradient(listOf(c.accentSecondary, c.accent))
+        KeyStyle.Science, KeyStyle.Memory -> Brush.verticalGradient(listOf(c.surfaceHigh, c.surface))
+        KeyStyle.ScienceActive -> Brush.verticalGradient(listOf(c.accentTint(0.22f), c.accentTint(0.10f)))
     }
-    val borderColor: Color = when (style) {
-        KeyStyle.Equals -> Color.Transparent
-        KeyStyle.Operator, KeyStyle.ScienceActive -> c.accent.copy(alpha = 0.28f)
-        else -> c.outline.copy(alpha = 0.6f)
+    val borderColor = when {
+        accentKey -> c.accentSecondary.copy(alpha = 0.8f)
+        style == KeyStyle.ScienceActive -> c.accent.copy(alpha = 0.55f)
+        else -> c.outline.copy(alpha = 0.85f)
     }
-
     var keyModifier = modifier.graphicsLayer { scaleX = scale; scaleY = scale }
     if (style == KeyStyle.Equals) {
-        keyModifier = keyModifier.shadow(
-            elevation = 12.dp,
-            shape = shape,
-            ambientColor = c.accent.copy(alpha = 0.35f),
-            spotColor = c.accent.copy(alpha = 0.55f),
-        )
+        keyModifier = keyModifier.shadow(4.dp, shape)
     }
 
     Box(
@@ -125,8 +121,10 @@ fun KeyLabel(text: String, style: KeyStyle) {
     val k = LocalKeyScale.current
     val (size, weight, color) = when (style) {
         KeyStyle.Number -> Triple(28.sp, FontWeight.Medium, c.text)
-        KeyStyle.Operator -> Triple(30.sp, FontWeight.Medium, c.accentText)
-        KeyStyle.Utility -> Triple(22.sp, FontWeight.Medium, c.text)
+        KeyStyle.Operator -> Triple(30.sp, FontWeight.Medium, c.onAccent)
+        KeyStyle.Utility -> Triple(21.sp, FontWeight.Medium, c.text)
+        KeyStyle.Clear -> Triple(20.sp, FontWeight.SemiBold, c.accentText)
+        KeyStyle.Memory -> Triple(13.sp, FontWeight.Medium, c.text)
         KeyStyle.Equals -> Triple(32.sp, FontWeight.Bold, c.onAccent)
         KeyStyle.Science -> Triple(15.sp, FontWeight.Medium, c.text)
         KeyStyle.ScienceActive -> Triple(14.sp, FontWeight.Bold, c.accentText)
@@ -160,11 +158,12 @@ private fun RowScope.Key(
     description: String,
     haptics: Haptics,
     strong: Boolean = false,
+    weight: Float = 1f,
     onClick: () -> Unit,
 ) {
     CalcKey(
         modifier = Modifier
-            .weight(1f)
+            .weight(weight)
             .fillMaxHeight(),
         style = style,
         description = description,
@@ -187,9 +186,10 @@ fun StandardPad(
     val c = Arnold.colors
     Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
         KeyRow(gap) {
-            Key("AC", KeyStyle.Utility, "All clear", haptics) { input.clear() }
-            Key("( )", KeyStyle.Utility, "Parentheses", haptics) { input.parenthesis() }
-            Key("%", KeyStyle.Utility, "Percent", haptics) { input.percent() }
+            Key("AC", KeyStyle.Clear, "All clear", haptics, weight = 0.75f) { input.clear() }
+            Key("(", KeyStyle.Utility, "Open parenthesis", haptics, weight = 0.75f) { input.openParenthesis() }
+            Key(")", KeyStyle.Utility, "Close parenthesis", haptics, weight = 0.75f) { input.closeParenthesis() }
+            Key("%", KeyStyle.Utility, "Percent", haptics, weight = 0.75f) { input.percent() }
             Key("÷", KeyStyle.Operator, "Divide", haptics) { input.operation('÷') }
         }
         KeyRow(gap) {
@@ -240,7 +240,7 @@ fun SciencePad(
     val other = if (angle == AngleMode.DEG) "radians" else "degrees"
     Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
         KeyRow(gap) {
-            Key(angle.name, KeyStyle.ScienceActive, "Angle unit: $angleName. Tap for $other", haptics) { input.toggleAngle() }
+            Key("${angle.name} ▾", KeyStyle.ScienceActive, "Angle unit: $angleName. Tap for $other", haptics) { input.toggleAngle() }
             Key("sin", KeyStyle.Science, "Sine", haptics) { input.function("sin") }
             Key("cos", KeyStyle.Science, "Cosine", haptics) { input.function("cos") }
             Key("tan", KeyStyle.Science, "Tangent", haptics) { input.function("tan") }
@@ -297,7 +297,7 @@ private fun RowScope.MemoryKey(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight(),
-        style = KeyStyle.Science,
+        style = KeyStyle.Memory,
         description = if (enabled) description else "$description. Memory is empty",
         onClick = {
             if (enabled) {

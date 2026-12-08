@@ -1,50 +1,31 @@
 package dev.arnoldsemase.calculator.ui.calculator
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.arnoldsemase.calculator.ui.components.ArnoldIconButton
-import dev.arnoldsemase.calculator.ui.components.ArnoldSnackbar
-import dev.arnoldsemase.calculator.ui.components.BrandTitle
-import dev.arnoldsemase.calculator.ui.components.HistoryGlyph
-import dev.arnoldsemase.calculator.ui.components.ToolsGlyph
-import dev.arnoldsemase.calculator.ui.components.rememberHaptics
+import dev.arnoldsemase.calculator.ui.components.*
 import dev.arnoldsemase.calculator.ui.theme.Arnold
 import kotlinx.coroutines.launch
 
@@ -62,11 +43,7 @@ fun CalculatorScreen(
     val clipboard = LocalClipboardManager.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-
-    LaunchedEffect(display.errorTick) {
-        if (display.errorTick > 0) haptics.reject()
-    }
-
+    LaunchedEffect(display.errorTick) { if (display.errorTick > 0) haptics.reject() }
     val copy: () -> Unit = {
         display.copyValue?.let { value ->
             clipboard.setText(AnnotatedString(value))
@@ -76,105 +53,92 @@ fun CalculatorScreen(
                 snackbar.showSnackbar("Copied to clipboard")
             }
         }
+        Unit
     }
-
     Scaffold(
         containerColor = c.background,
         contentWindowInsets = WindowInsets.systemBars,
         snackbarHost = { SnackbarHost(snackbar) { ArnoldSnackbar(it) } },
     ) { padding ->
-        Column(
-            Modifier
-                .padding(padding)
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-        ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .height(60.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {
+            val landscape = maxWidth >= 600.dp && maxWidth > maxHeight
+            val narrow = maxWidth < 350.dp
+            val outer = if (narrow) 8.dp else 14.dp
+            val available = maxHeight - 68.dp - 10.dp
+            val compactHeight = available < 690.dp
+            val gap = if (narrow || compactHeight) 6.dp else 8.dp
+            val sciH = if (compactHeight) 172.dp else 208.dp
+            val memH = if (compactHeight) 34.dp else 40.dp
+            val modeH = 44.dp
+            val minDisplay = if (compactHeight) 110.dp else 132.dp
+            val remaining = available - modeH - memH - minDisplay - gap * (if (display.scientific) 4 else 3) - (if (display.scientific) sciH else 0.dp)
+            val keyH = ((remaining - gap * 4) / 5).coerceIn(if (compactHeight) 46.dp else 48.dp, 76.dp)
+            val padH = keyH * 5 + gap * 4
+            val displayH = (available - modeH - memH - padH - gap * (if (display.scientific) 4 else 3) - (if (display.scientific) sciH else 0.dp)).coerceAtLeast(minDisplay)
+            Column(
+                Modifier.align(Alignment.TopCenter).widthIn(max = if (landscape) 1000.dp else 560.dp)
+                    .fillMaxSize().padding(horizontal = outer),
             ) {
-                BrandTitle()
-                Spacer(Modifier.weight(1f))
-                ArnoldIconButton(onClick = onOpenTools, description = "Tools") {
-                    ToolsGlyph(c.text, Modifier.size(20.dp))
+                Row(Modifier.fillMaxWidth().height(68.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ArnoldLogo(if (narrow) 32.dp else 40.dp)
+                    Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                        Text("Ember", color = c.text, fontSize = if (narrow) 17.sp else 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text("Calculator", color = c.text, fontSize = if (narrow) 13.sp else 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    }
+                    HeaderAction("Tools", onOpenTools) { ToolsGlyph(c.text, Modifier.size(19.dp)) }
+                    HeaderAction("History", onOpenHistory) { HistoryGlyph(c.text, Modifier.size(20.dp)) }
+                    HeaderAction("Settings", onOpenSettings) { Icon(Icons.Rounded.Settings, null, tint = c.text, modifier = Modifier.size(20.dp)) }
                 }
-                ArnoldIconButton(onClick = onOpenHistory, description = "History") {
-                    HistoryGlyph(c.text, Modifier.size(22.dp))
-                }
-                ArnoldIconButton(onClick = onOpenSettings, description = "Settings") {
-                    Icon(Icons.Rounded.Settings, contentDescription = null, tint = c.text, modifier = Modifier.size(21.dp))
-                }
-            }
-
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                val landscape = maxWidth > maxHeight
-                val gap = 10.dp
-                val contentModifier = Modifier
-                    .widthIn(max = if (landscape) 920.dp else 560.dp)
-                    .align(Alignment.TopCenter)
-
                 if (landscape) {
-                    val memH = 30.dp
-                    val keyH = ((maxHeight - 72.dp - memH - 8.dp - gap * 5) / 5).coerceIn(30.dp, 58.dp)
-                    val padH = keyH * 5 + gap * 4
-                    CompositionLocalProvider(LocalKeyScale provides 0.72f) {
-                        Column(contentModifier.fillMaxSize().padding(bottom = 10.dp)) {
-                            DisplayPanel(
-                                display = display,
-                                onCopy = copy,
-                                onToggleScientific = viewModel::toggleScientific,
-                                modifier = Modifier.weight(1f).padding(bottom = 8.dp),
-                                compact = true,
-                            )
-                            MemoryPad(viewModel, haptics, display.memory != null, Modifier.fillMaxWidth().height(memH), gap = 8.dp)
-                            Spacer(Modifier.height(8.dp))
-                            Row(Modifier.fillMaxWidth().height(padH), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                if (display.scientific) {
-                                    SciencePad(viewModel, haptics, display.angle, Modifier.weight(1f).height(padH), gap = 8.dp)
-                                }
-                                StandardPad(viewModel, haptics, display.decimalMark, Modifier.weight(1f).height(padH), gap)
-                            }
+                    Row(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
+                            CalculatorModeBar(display, viewModel::toggleScientific)
+                            DisplayPanel(display, copy, Modifier.fillMaxWidth().height(128.dp), compact = true)
+                            if (display.scientific) ScienceCard(viewModel, haptics, display, Modifier.fillMaxWidth().height(184.dp))
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
+                            MemoryPad(viewModel, haptics, display.memory != null, Modifier.fillMaxWidth().height(memH), gap)
+                            val landKey = ((available - memH - gap * 5) / 5).coerceIn(46.dp, 68.dp)
+                            StandardPad(viewModel, haptics, display.decimalMark, Modifier.fillMaxWidth().height(landKey * 5 + gap * 4), gap)
                         }
                     }
                 } else {
-                    val sciKey = if (maxHeight < 720.dp) 36.dp else 42.dp
-                    val sciGap = 8.dp
-                    val sciH = sciKey * 4 + sciGap * 3
-                    val memH = if (maxHeight < 720.dp) 34.dp else 38.dp
-                    val minDisplay = 176.dp
-                    val available = maxHeight - minDisplay - 12.dp - (memH + gap) -
-                        (if (display.scientific) sciH + gap else 0.dp)
-                    val stdKeyTarget = ((available - gap * 4) / 5).coerceIn(44.dp, 78.dp)
-                    val stdKey by animateDpAsState(stdKeyTarget, tween(260), label = "stdKey")
-                    val stdH = stdKey * 5 + gap * 4
-
-                    Column(contentModifier.fillMaxSize().padding(bottom = 12.dp)) {
-                        DisplayPanel(
-                            display = display,
-                            onCopy = copy,
-                            onToggleScientific = viewModel::toggleScientific,
-                            modifier = Modifier.weight(1f).padding(bottom = 12.dp),
-                        )
-                        MemoryPad(viewModel, haptics, display.memory != null, Modifier.fillMaxWidth().height(memH))
-                        Spacer(Modifier.height(gap))
-                        AnimatedVisibility(
-                            visible = display.scientific,
-                            enter = expandVertically(tween(260)) + fadeIn(tween(260)),
-                            exit = shrinkVertically(tween(220)) + fadeOut(tween(160)),
-                        ) {
-                            Column {
-                                CompositionLocalProvider(LocalKeyScale provides if (sciKey < 40.dp) 0.92f else 1f) {
-                                    SciencePad(viewModel, haptics, display.angle, Modifier.fillMaxWidth().height(sciH), sciGap)
-                                }
-                                Spacer(Modifier.height(gap))
-                            }
-                        }
-                        StandardPad(viewModel, haptics, display.decimalMark, Modifier.fillMaxWidth().height(stdH), gap)
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
+                        CalculatorModeBar(display, viewModel::toggleScientific)
+                        DisplayPanel(display, copy, Modifier.fillMaxWidth().height(displayH), compact = displayH < 150.dp)
+                        MemoryPad(viewModel, haptics, display.memory != null, Modifier.fillMaxWidth().height(memH), gap)
+                        if (display.scientific) ScienceCard(viewModel, haptics, display, Modifier.fillMaxWidth().height(sciH))
+                        StandardPad(viewModel, haptics, display.decimalMark, Modifier.fillMaxWidth().height(padH), gap)
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HeaderAction(label: String, onClick: () -> Unit, glyph: @Composable () -> Unit) {
+    val c = Arnold.colors
+    val shape = RoundedCornerShape(15.dp)
+    Column(
+        Modifier.width(52.dp).height(60.dp).clip(shape).clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(Modifier.size(34.dp).clip(shape).background(c.surfaceHigh).border(1.dp, c.outline, shape), contentAlignment = Alignment.Center) { glyph() }
+        Spacer(Modifier.height(3.dp))
+        Text(label, modifier = Modifier.clearAndSetSemantics { }, color = c.textSecondary, fontSize = 10.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun ScienceCard(viewModel: CalculatorViewModel, haptics: Haptics, display: DisplayState, modifier: Modifier) {
+    val c = Arnold.colors
+    val shape = RoundedCornerShape(20.dp)
+    CompositionLocalProvider(LocalKeyScale provides 0.96f) {
+        SciencePad(viewModel, haptics, display.angle,
+            modifier.clip(shape).background(Brush.verticalGradient(listOf(c.surface, c.background)))
+                .border(1.dp, c.outline, shape).padding(7.dp), gap = 6.dp)
     }
 }
