@@ -95,3 +95,7 @@ Part of the **Arnold OS Apps** ecosystem.
 <sub>© 2026 Arnold Semase. All Rights Reserved. · <a href="https://arnoldsemase.dev">arnoldsemase.dev</a></sub>
 
 </div>
+
+## Ember 1.2.0
+
+See [the platform update and verification checklist](EMBER-1.2-UPDATE.md).

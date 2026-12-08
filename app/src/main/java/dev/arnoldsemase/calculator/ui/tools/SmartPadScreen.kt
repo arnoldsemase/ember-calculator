@@ -108,7 +108,7 @@ fun SmartPadScreen(
                 .imePadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SubScreenBar(title = "Smart Pad", onBack = onBack)
+            SubScreenBar(title = "Workspace", onBack = onBack)
             BoxWithConstraints(
                 Modifier
                     .widthIn(max = 640.dp)

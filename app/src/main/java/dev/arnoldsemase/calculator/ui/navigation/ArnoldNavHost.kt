@@ -8,7 +8,11 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import dev.arnoldsemase.calculator.ui.ember.*
+import dev.arnoldsemase.calculator.engine.StudioTemplate
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -38,6 +42,7 @@ import dev.arnoldsemase.calculator.ui.tools.ToolsScreen
 import dev.arnoldsemase.calculator.ui.tools.UnitsScreen
 
 private object Routes {
+    const val HOME = "home"
     const val CALCULATOR = "calculator"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
@@ -55,6 +60,12 @@ private object Routes {
 @Composable
 fun ArnoldNavHost(factory: ViewModelProvider.Factory, settingsViewModel: SettingsViewModel) {
     val nav = rememberNavController()
+    val context = LocalContext.current.applicationContext
+    var templates by remember { mutableStateOf(TemplateStore.load(context)) }
+    var selectedJson by rememberSaveable { mutableStateOf<String?>(null) }
+    val selected = remember(selectedJson) { selectedJson?.let { runCatching { TemplateStore.decode(it) }.getOrNull() } }
+    fun select(t: StudioTemplate?) { selectedJson = t?.let { TemplateStore.encode(it) } }
+    fun update(items: List<StudioTemplate>) { templates = items; TemplateStore.save(context, items) }
     // Activity-scoped so History can push a result or expression back into the live calculator.
     val calculator: CalculatorViewModel = viewModel(factory = factory)
     // Activity-scoped too, so the Smart Pad text is still there after leaving and returning.
@@ -63,15 +74,32 @@ fun ArnoldNavHost(factory: ViewModelProvider.Factory, settingsViewModel: Setting
     Box(Modifier.fillMaxSize().background(Arnold.colors.background)) {
         NavHost(
             navController = nav,
-            startDestination = Routes.CALCULATOR,
+            startDestination = Routes.HOME,
             enterTransition = { fadeIn(tween(240)) + slideInHorizontally(tween(280)) { it / 8 } },
             exitTransition = { fadeOut(tween(160)) + slideOutHorizontally(tween(280)) { -it / 12 } },
             popEnterTransition = { fadeIn(tween(240)) + slideInHorizontally(tween(280)) { -it / 12 } },
             popExitTransition = { fadeOut(tween(160)) + slideOutHorizontally(tween(280)) { it / 8 } },
         ) {
+            composable(Routes.HOME) {
+                EmberHome(onOpen = { route -> nav.navigate(route) { launchSingleTop = true } })
+            }
+            composable("studio") {
+                StudioScreen(templates, selected, ::select, { item, previous ->
+                    val list = templates.toMutableList()
+                    val index = list.indexOfFirst { it == previous }
+                    if (index >= 0) list[index] = item else if (item !in list) list.add(item)
+                    update(list.distinct()); select(item)
+                }, { item -> update(templates.filterNot { it == item }) }, { nav.popBackStack() })
+            }
+            composable("marketplace") {
+                MarketplaceScreen(onUse = { item -> select(item); nav.navigate("studio") { launchSingleTop = true } }, onBack = { nav.popBackStack() })
+            }
+            composable("intelligence") { IntelligenceScreen { nav.popBackStack() } }
+            composable("lens") { LensScreen { nav.popBackStack() } }
             composable(Routes.CALCULATOR) {
                 CalculatorScreen(
                     viewModel = calculator,
+                    onOpenHome = { nav.popBackStack(Routes.HOME, false) },
                     onOpenTools = { nav.navigate(Routes.TOOLS) { launchSingleTop = true } },
                     onOpenHistory = { nav.navigate(Routes.HISTORY) { launchSingleTop = true } },
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },

@@ -12,16 +12,17 @@ import kotlinx.coroutines.launch
  * Holds the Smart Pad text (so it survives leaving the screen) and the cached exchange rates.
  * Rates are read from the local cache only: Smart Pad never touches the network.
  */
-class SmartPadViewModel(private val ratesRepository: RatesRepository) : ViewModel() {
+class SmartPadViewModel(private val ratesRepository: RatesRepository, private val prefs: android.content.SharedPreferences) : ViewModel() {
 
-    var text by mutableStateOf("")
+    var text by mutableStateOf(prefs.getString("document", "") ?: "")
         private set
 
     var rates: Map<String, Double>? by mutableStateOf(null)
         private set
 
     fun onTextChange(value: String) {
-        text = value
+        text = value.take(16000)
+        prefs.edit().putString("document", text).apply()
     }
 
     /** Re-reads the cache, so rates refreshed in the Currency tool are picked up. */

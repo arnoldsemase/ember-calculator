@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun CalculatorScreen(
     viewModel: CalculatorViewModel,
+    onOpenHome: () -> Unit,
     onOpenTools: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -80,7 +81,7 @@ fun CalculatorScreen(
                     .fillMaxSize().padding(horizontal = outer),
             ) {
                 Row(Modifier.fillMaxWidth().height(68.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ArnoldLogo(if (narrow) 32.dp else 40.dp)
+                    ArnoldLogo(if (narrow) 32.dp else 40.dp, Modifier.clickable(role = Role.Button, onClick = onOpenHome).semantics { contentDescription = "Ember home" })
                     Column(Modifier.weight(1f).padding(start = 8.dp)) {
                         Text("Ember", color = c.text, fontSize = if (narrow) 17.sp else 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         Text("Calculator", color = c.text, fontSize = if (narrow) 13.sp else 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)

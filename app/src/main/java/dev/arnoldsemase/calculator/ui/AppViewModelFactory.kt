@@ -28,7 +28,7 @@ class AppViewModelFactory(private val container: AppContainer) : ViewModelProvid
         modelClass.isAssignableFrom(EquationsViewModel::class.java) ->
             EquationsViewModel() as T
         modelClass.isAssignableFrom(SmartPadViewModel::class.java) ->
-            SmartPadViewModel(container.ratesRepository) as T
+            SmartPadViewModel(container.ratesRepository, container.workspacePrefs) as T
         modelClass.isAssignableFrom(SettingsViewModel::class.java) ->
             SettingsViewModel(container.settingsRepository) as T
         else -> throw IllegalArgumentException("Unknown ViewModel: ${modelClass.name}")
