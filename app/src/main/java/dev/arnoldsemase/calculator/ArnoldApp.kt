@@ -19,7 +19,6 @@ import java.io.File
 class AppContainer(private val context: Context) {
     // Lazy so Application.onCreate stays instant; the real work happens in [warmUp] off the main thread.
     private val db by lazy { Room.databaseBuilder(context, AppDatabase::class.java, "arnold_calculator.db").build() }
-    val workspacePrefs by lazy { context.getSharedPreferences("ember_workspace", Context.MODE_PRIVATE) }
     val historyRepository by lazy { HistoryRepository(db.historyDao()) }
     val settingsRepository by lazy { SettingsRepository(context.settingsDataStore) }
     val ratesRepository by lazy {
